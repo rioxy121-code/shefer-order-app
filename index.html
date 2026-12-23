@@ -657,11 +657,46 @@
     .rev-line {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 10px;
       font-size: 13px;
-      padding: 4px 0;
+      padding: 5px 0;
       border-bottom: 1px dashed var(--border);
       font-variant-numeric: tabular-nums;
+    }
+    .rev-line-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .rev-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid var(--swatch-ring);
+    }
+    .rev-vol {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .rev-margin {
+      background: linear-gradient(180deg, var(--ok-soft), var(--surface));
+      border-color: var(--ok);
+    }
+    .rev-sub-row.profit {
+      color: var(--ok);
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.04em;
     }
     .rev-line:last-of-type { border-bottom: 0; }
     .rev-sub {
@@ -784,6 +819,7 @@
 
     <div class="search-row">
       <input class="search" id="search" type="search" placeholder="Поиск по названию..." />
+      <button class="chip-only" id="hide-sold" title="Скрыть позиции SOLD OUT">В наличии</button>
       <button class="chip-only" id="only-selected">В заказе (0)</button>
     </div>
 
@@ -962,6 +998,7 @@
       cat: "Все",
       search: "",
       onlySelected: false,
+      hideSold: false,
       showUah: true,
       cart: {},
     };
@@ -1065,6 +1102,7 @@
     function renderCatalog() {
       const q = state.search.trim().toLowerCase();
       const filtered = CATALOG.filter((p) => {
+        if (state.hideSold && STOCK_STATUS[p.id] === "sold_out") return false;
         if (state.onlySelected) {
           return (state.cart[p.id] || 0) > 0 && (!q || p.name.toLowerCase().includes(q));
         }
@@ -1176,21 +1214,45 @@
       document.getElementById("open-review").disabled = c.grandQty === 0;
     }
 
+    function getItemVolTag(p) {
+      if (p.cat.startsWith("10 мл")) return "10 МЛ";
+      if (p.cat.startsWith("5 мл")) return "5 МЛ";
+      return "";
+    }
+
     function renderReview() {
       const c = compute();
       const blocks = [];
+      let rrcTotalUah = 0;
+      let costWithRrcUah = 0;
       for (const key of ["pigments", "equipment"]) {
         const g = c.groups[key];
         if (!g.items.length) continue;
+        const mult = (100 - g.discPct) / 100;
         blocks.push(`
           <div class="rev-block">
             <div class="rev-title">${GROUP_TITLES[key]} · ${g.qty} шт.</div>
-            ${g.items.map((it) => `
-              <div class="rev-line">
-                <span>${it.name} × ${it.qty}</span>
-                <span>${fmt(it.lineSub)}</span>
-              </div>
-            `).join("")}
+            ${g.items.map((it) => {
+              const rrcUnit = RRC_SKU_UAH[it.id] || RRC_UAH[it.cat] || 0;
+              if (rrcUnit > 0) {
+                rrcTotalUah += rrcUnit * it.qty;
+                costWithRrcUah += it.lineSub * mult * UAH_RATE;
+              }
+              const sw = it.swatch === "clear"
+                ? `<span class="rev-swatch swatch clear"></span>`
+                : (it.swatch ? `<span class="rev-swatch" style="background:${it.swatch}"></span>` : "");
+              const vol = getItemVolTag(it);
+              return `
+                <div class="rev-line">
+                  <span class="rev-line-left">
+                    ${sw}
+                    <span>${it.name} × ${it.qty}</span>
+                    ${vol ? `<span class="rev-vol">${vol}</span>` : ""}
+                  </span>
+                  <span>${fmt(it.lineSub)}</span>
+                </div>
+              `;
+            }).join("")}
             <div class="rev-sub">
               <div class="rev-sub-row"><span>Сумма до скидки</span><span>${fmt(g.sub)}</span></div>
               ${g.discPct > 0
@@ -1210,6 +1272,18 @@
               ${c.grandDisc > 0 ? `<div class="rev-sub-row disc"><span>Скидки</span><span>−${fmt(c.grandDisc)}</span></div>` : ""}
               <div class="rev-sub-row bold"><span>К оплате</span><span>${fmt(c.grandTotal)}</span></div>
               ${state.showUah ? `<div class="rev-sub-row"><span>Ориентир в гривнах (${UAH_RATE})</span><span>≈ ${fmtUah(c.grandTotal)}</span></div>` : ""}
+            </div>
+          </div>
+        `);
+      }
+      if (state.showUah && rrcTotalUah > 0) {
+        const profitUah = Math.round(rrcTotalUah - costWithRrcUah);
+        const fmtGrn = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " грн";
+        blocks.push(`
+          <div class="rev-block rev-margin">
+            <div class="rev-sub" style="margin-top:0;padding-top:0;border-top:0">
+              <div class="rev-sub-row"><span>Выручка по РРЦ (позиции с ценой)</span><span>≈ ${fmtGrn(rrcTotalUah)}</span></div>
+              <div class="rev-sub-row profit"><span>Ориентир профита</span><span>≈ +${fmtGrn(profitUah)}</span></div>
             </div>
           </div>
         `);
@@ -1252,6 +1326,12 @@
       state.search = e.target.value;
       renderCatalog();
     });
+
+    document.getElementById("hide-sold").onclick = (e) => {
+      state.hideSold = !state.hideSold;
+      e.target.classList.toggle("active", state.hideSold);
+      renderCatalog();
+    };
 
     document.getElementById("only-selected").onclick = (e) => {
       state.onlySelected = !state.onlySelected;
