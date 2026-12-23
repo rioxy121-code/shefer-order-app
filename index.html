@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SHEFER · Оптовый заказ</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f0f11;
+      --surface: #17171a;
+      --surface-2: #202025;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(212, 179, 125, 0.4);
+      --text: #f5f3ef;
+      --muted: #9b968e;
+      --accent: #d4b37d;
+      --accent-soft: rgba(212, 179, 125, 0.14);
+      --accent-text: #14120e;
+      --ok: #6fcf97;
+      --ok-soft: rgba(111, 207, 151, 0.14);
+      --radius: 16px;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0 0 112px;
+      background:
+        radial-gradient(1200px 500px at 85% -10%, rgba(212, 179, 125, 0.10), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px 14px 0;
+    }
+
+    /* Header */
+    .hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 2px 14px;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--text);
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .client-pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Progress cards */
+    .tiers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tier {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 11px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .tier.unlocked {
+      border-color: rgba(111, 207, 151, 0.45);
+      background: linear-gradient(180deg, rgba(111, 207, 151, 0.09), var(--surface));
+    }
+    .tier-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .tier-name {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tier-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .tier.unlocked .tier-badge { color: var(--ok); }
+    .tier-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b99357, #e5cca0);
+      transition: width 0.25s ease;
+    }
+    .tier.unlocked .bar > i {
+      background: linear-gradient(90deg, #49b675, #8ee5b1);
+    }
+    .tier-hint {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .tier.unlocked .tier-hint { color: var(--ok); }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+
+    /* Search */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .search {
+      flex: 1;
+      height: 40px;
+      padding: 0 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .search::placeholder { color: #6e6a64; }
+    .search:focus { border-color: var(--border-strong); }
+    .chip-only {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip-only.active {
+      border-color: var(--border-strong);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Category pills */
+    .cats {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .cat-pill.active {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    /* Product groups */
+    .group-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 4px 8px;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 11px;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .item.in-cart {
+      border-color: var(--border-strong);
+      background: linear-gradient(90deg, rgba(212, 179, 125, 0.07), var(--surface));
+    }
+    .item-info { min-width: 0; flex: 1; }
+    .item-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+    .item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .item-sum {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .stepper button {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 500;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .stepper button:active { background: rgba(255, 255, 255, 0.08); }
+    .stepper input {
+      width: 38px;
+      height: 34px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* Sticky bottom bar */
+    .bottom {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 20;
+      background: rgba(15, 15, 17, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    }
+    .bottom-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tot-label { font-size: 11px; color: var(--muted); }
+    .tot-val {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+    .tot-save {
+      font-size: 12px;
+      color: var(--ok);
+      font-weight: 600;
+    }
+    .cta {
+      border: 0;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #e2c799, #c49e63);
+      color: var(--accent-text);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 18px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(212, 179, 125, 0.28);
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    .cta:active { transform: scale(0.98); }
+    .cta:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+
+    /* Modal Sheet */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .backdrop.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #141417;
+      border: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow);
+    }
+    .handle {
+      width: 40px; height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.18);
+      margin: 0 auto 12px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .sheet-title { font-size: 17px; font-weight: 700; }
+    .sheet-close {
+      border: 0; background: var(--surface-2); color: var(--muted);
+      width: 32px; height: 32px; border-radius: 999px; font-size: 18px; cursor: pointer;
+    }
+    .rev-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .rev-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .rev-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+    .rev-line:last-of-type { border-bottom: 0; }
+    .rev-sub {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .rev-sub-row { display: flex; justify-content: space-between; }
+    .rev-sub-row.disc { color: var(--ok); }
+    .rev-sub-row.bold { font-weight: 700; font-size: 14px; color: var(--text); }
+    .comment {
+      width: 100%;
+      min-height: 60px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      resize: vertical;
+      margin: 4px 0 12px;
+      outline: none;
+    }
+    .comment:focus { border-color: var(--border-strong); }
+    .sheet-actions { display: flex; gap: 8px; }
+    .btn-ghost {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 13px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sheet-actions .cta { flex: 1; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 12px;
+      font-size: 13.5px;
+    }
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      z-index: 60;
+      background: #1f2a22;
+      color: var(--ok);
+      border: 1px solid rgba(111, 207, 151, 0.4);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.25s ease;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast">Заказ отправлен</div>
+
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand">
+        <div class="brand-title">SHEFER</div>
+        <div class="brand-sub">Оптовая форма заказа · USD</div>
+      </div>
+      <div class="client-pill">Лора · Украина</div>
+    </header>
+
+    <section class="tiers">
+      <div class="tier" id="tier-pigments">
+        <div class="tier-top">
+          <span class="tier-name">Пигменты и доп.</span>
+          <span class="tier-badge">-10%</span>
+        </div>
+        <div class="tier-val" id="pig-val">$0.00</div>
+        <div class="bar"><i id="pig-bar"></i></div>
+        <div class="tier-hint" id="pig-hint">от $1 000 скидка 10%</div>
+      </div>
+      <div class="tier" id="tier-equipment">
+        <div class="tier-top">
+          <span class="tier-name">Аппараты и расход.</span>
+          <span class="tier-badge">-5%</span>
+        </div>
+        <div class="tier-val" id="eq-val">$0.00</div>
+        <div class="bar"><i id="eq-bar"></i></div>
+        <div class="tier-hint" id="eq-hint">от $1 000 скидка 5%</div>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-group="pigments">Пигменты и доп. средства</button>
+      <button class="tab" data-group="equipment">Аппараты и расходники</button>
+    </nav>
+
+    <div class="search-row">
+      <input class="search" id="search" type="search" placeholder="Поиск по названию..." />
+      <button class="chip-only" id="only-selected">В заказе (0)</button>
+    </div>
+
+    <div class="cats" id="cats"></div>
+    <main id="catalog"></main>
+  </div>
+
+  <footer class="bottom">
+    <div class="bottom-inner">
+      <div>
+        <div class="tot-label" id="tot-qty">Корзина пуста</div>
+        <div class="tot-val">
+          <span id="tot-val">$0.00</span>
+          <span class="tot-save" id="tot-save"></span>
+        </div>
+      </div>
+      <button class="cta" id="open-review" disabled>Проверить заказ</button>
+    </div>
+  </footer>
+
+  <div class="backdrop" id="backdrop">
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">Проверка заказа</div>
+        <button class="sheet-close" id="close-review" aria-label="Закрыть">×</button>
+      </div>
+      <div id="review-body"></div>
+      <textarea class="comment" id="comment" placeholder="Комментарий к заказу (по желанию)..."></textarea>
+      <div class="sheet-actions">
+        <button class="btn-ghost" id="clear-cart">Очистить</button>
+        <button class="cta" id="submit-order">Подтвердить заказ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GROUP_TITLES = {
+      pigments: "Пигменты и доп. средства",
+      equipment: "Аппараты и расходники",
+    };
+
+    const DISCOUNT_RULES = {
+      pigments: { min: 1000, pct: 10 },
+      equipment: { min: 1000, pct: 5 },
+    };
+
+    // Клиентский каталог
+    const CATALOG = [
+      // Пигменты 10 мл — Губы
+      ["P10_LIP_FROST_BEIGE", "pigments", "10 мл · Губы", "МОРОЗНЫЙ БЕЖ", 16.40],
+      ["P10_LIP_CHOC_ICE", "pigments", "10 мл · Губы", "ШОКОЛАДНЫЙ ЛЕД", 16.40],
+      ["P10_LIP_ROYAL_RED", "pigments", "10 мл · Губы", "КОРОЛЕВСКИЙ КРАСНЫЙ", 16.40],
+      ["P10_LIP_PASSION", "pigments", "10 мл · Губы", "СТРАСТЬ", 16.40],
+      ["P10_LIP_ROSEWOOD", "pigments", "10 мл · Губы", "РОЗОВОЕ ДЕРЕВО", 16.40],
+      ["P10_LIP_ORCHID", "pigments", "10 мл · Губы", "ОРХИДЕЯ", 16.40],
+      ["P10_LIP_CORAL", "pigments", "10 мл · Губы", "КОРАЛЛ", 16.40],
+      ["P10_LIP_TURK_STRAW", "pigments", "10 мл · Губы", "ТУРЕЦКАЯ КЛУБНИКА", 16.40],
+      ["P10_LIP_CHERRY", "pigments", "10 мл · Губы", "ВИШНЯ", 16.40],
+      // Пигменты 10 мл — Брови и веки (без Оливки, с Лакрицей)
+      ["P10_BROW_BROWN", "pigments", "10 мл · Брови и веки", "ШАТЕН", 16.40],
+      ["P10_BROW_BRUNETTE", "pigments", "10 мл · Брови и веки", "БРЮНЕТ", 16.40],
+      ["P10_BROW_BLONDE", "pigments", "10 мл · Брови и веки", "БЛОНД", 16.40],
+      ["P10_BROW_HAZELNUT", "pigments", "10 мл · Брови и веки", "ЛЕСНОЙ ОРЕХ", 16.40],
+      ["P10_BROW_WHEAT", "pigments", "10 мл · Брови и веки", "ПШЕНИЦА", 16.40],
+      ["P10_BROW_BLACK", "pigments", "10 мл · Брови и веки", "ЧЕРНЫЙ (BLACK)", 16.40],
+      ["P10_BROW_LICORICE", "pigments", "10 мл · Брови и веки", "ЛАКРИЦА", 16.40],
+      ["P10_BROW_HONEY", "pigments", "10 мл · Брови и веки", "МЕД", 16.40],
+      ["P10_BROW_SUGAR", "pigments", "10 мл · Брови и веки", "САХАР", 16.40],
+      // Дополнительно 10 мл
+      ["P10_EXTRA_CORRECTOR", "pigments", "Дополнительно", "КОРРЕКТОР", 16.40],
+      ["P10_EXTRA_SHINING_SKIN", "pigments", "Дополнительно", "СИЯЮЩАЯ КОЖА", 11.44],
+      ["P10_EXTRA_WHITE", "pigments", "Дополнительно", "БЕЛЫЙ", 11.44],
+      ["P10_EXTRA_THINNER", "pigments", "Дополнительно", "РАЗБАВИТЕЛЬ", 3.36],
+      // 5 мл (с Лакрицей)
+      ["P5_FROST_BEIGE", "pigments", "5 мл", "МОРОЗНЫЙ БЕЖ", 11.15],
+      ["P5_CHOC_ICE", "pigments", "5 мл", "ШОКОЛАДНЫЙ ЛЕД", 11.15],
+      ["P5_ROYAL_RED", "pigments", "5 мл", "КОРОЛЕВСКИЙ КРАСНЫЙ", 11.15],
+      ["P5_PASSION", "pigments", "5 мл", "СТРАСТЬ", 11.15],
+      ["P5_ROSEWOOD", "pigments", "5 мл", "РОЗОВОЕ ДЕРЕВО", 11.15],
+      ["P5_ORCHID", "pigments", "5 мл", "ОРХИДЕЯ", 11.15],
+      ["P5_CORAL", "pigments", "5 мл", "КОРАЛЛ", 11.15],
+      ["P5_TURK_STRAW", "pigments", "5 мл", "ТУРЕЦКАЯ КЛУБНИКА", 11.15],
+      ["P5_CHERRY", "pigments", "5 мл", "ВИШНЯ", 11.15],
+      ["P5_BROWN", "pigments", "5 мл", "ШАТЕН", 11.15],
+      ["P5_BRUNETTE", "pigments", "5 мл", "БРЮНЕТ", 11.15],
+      ["P5_BLONDE", "pigments", "5 мл", "БЛОНД", 11.15],
+      ["P5_HAZELNUT", "pigments", "5 мл", "ЛЕСНОЙ ОРЕХ", 11.15],
+      ["P5_WHEAT", "pigments", "5 мл", "ПШЕНИЦА", 11.15],
+      ["P5_BLACK", "pigments", "5 мл", "ЧЕРНЫЙ (BLACK)", 11.15],
+      ["P5_LICORICE", "pigments", "5 мл", "ЛАКРИЦА", 11.15],
+      ["P5_HONEY", "pigments", "5 мл", "МЕД", 11.15],
+      ["P5_SUGAR", "pigments", "5 мл", "САХАР", 11.15],
+      ["P5_SHINING_SKIN", "pigments", "5 мл", "СИЯЮЩАЯ КОЖА", 8.01],
+      ["P5_CORRECTOR", "pigments", "5 мл", "КОРРЕКТОР", 11.15],
+      // Аппараты и расходники
+      ["EQ_WIRELESS_GOLD", "equipment", "Машинки и блоки", "SHEFER WIRELESS TATTOO PEN (GOLDEN ROSE)", 189.69],
+      ["EQ_WIRELESS_SILVER", "equipment", "Машинки и блоки", "SHEFER WIRELESS TATTOO PEN SILVER", 151.38],
+      ["EQ_PEN_BLACK", "equipment", "Машинки и блоки", "SHEFER PEN — ЧЕРНЫЙ", 113.53],
+      ["EQ_PEN_GREY", "equipment", "Машинки и блоки", "SHEFER PEN — СЕРЫЙ", 113.53],
+      ["EQ_PEN_MINT", "equipment", "Машинки и блоки", "SHEFER PEN — МЯТНЫЙ", 113.53],
+      ["EQ_PEN_RED", "equipment", "Машинки и блоки", "SHEFER PEN — КРАСНЫЙ", 113.53],
+      ["EQ_PSU_BLACK", "equipment", "Машинки и блоки", "SHEFER WIRELESS POWER SUPPLY — ЧЕРНЫЙ", 45.79],
+      ["EQ_PSU_GREY", "equipment", "Машинки и блоки", "SHEFER WIRELESS POWER SUPPLY — СЕРЫЙ", 45.79],
+      ["EQ_PSU_PINK", "equipment", "Машинки и блоки", "SHEFER WIRELESS POWER SUPPLY — РОЗОВЫЙ", 45.79],
+      ["CART_25_1RLLT", "equipment", "Картриджи (20 шт.)", "25/1RLLT (20 шт.)", 17.94],
+      ["CART_30_1RLLT", "equipment", "Картриджи (20 шт.)", "30/1RLLT (20 шт.)", 17.94],
+      ["CART_35_1RLLT", "equipment", "Картриджи (20 шт.)", "35/1RLLT (20 шт.)", 17.94],
+      ["CART_30_3RLLT", "equipment", "Картриджи (20 шт.)", "30/3RLLT (20 шт.)", 17.94],
+      ["CART_18_1RLLT", "equipment", "Картриджи (20 шт.)", "18/1RLLT (20 шт.)", 17.94],
+      ["CART_25_1RMLT", "equipment", "Картриджи (20 шт.)", "25/1RMLT (20 шт.)", 17.94],
+      ["CART_30_1RMLT", "equipment", "Картриджи (20 шт.)", "30/1RMLT (20 шт.)", 17.94],
+      ["CART_35_1RMLT", "equipment", "Картриджи (20 шт.)", "35/1RMLT (20 шт.)", 17.94],
+      ["CART_30_3RMLT", "equipment", "Картриджи (20 шт.)", "30/3RMLT (20 шт.)", 17.94],
+      ["CART_18_1RLMT", "equipment", "Картриджи (20 шт.)", "18/1RLMT (20 шт.)", 17.94],
+    ].map(([id, group, cat, name, price]) => ({ id, group, cat, name, price }));
+
+    const state = {
+      group: "pigments",
+      cat: "Все",
+      search: "",
+      onlySelected: false,
+      cart: {},
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor("#0f0f11");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#0f0f11");
+    }
+
+    const fmt = (n) => "$" + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+    function compute() {
+      const groups = { pigments: { items: [], qty: 0, sub: 0 }, equipment: { items: [], qty: 0, sub: 0 } };
+      for (const p of CATALOG) {
+        const q = state.cart[p.id] || 0;
+        if (q > 0) {
+          const lineSub = r2(p.price * q);
+          groups[p.group].items.push({ ...p, qty: q, lineSub });
+          groups[p.group].qty += q;
+          groups[p.group].sub = r2(groups[p.group].sub + lineSub);
+        }
+      }
+      let grandSub = 0, grandDisc = 0, grandTotal = 0, grandQty = 0, skuCount = 0;
+      for (const key of ["pigments", "equipment"]) {
+        const g = groups[key];
+        const rule = DISCOUNT_RULES[key];
+        const unlocked = g.sub >= rule.min;
+        g.discPct = unlocked ? rule.pct : 0;
+        g.discAmt = r2(g.sub * g.discPct / 100);
+        g.total = r2(g.sub - g.discAmt);
+        g.left = unlocked ? 0 : r2(rule.min - g.sub);
+        g.progress = Math.min(100, Math.round((g.sub / rule.min) * 100));
+        grandSub = r2(grandSub + g.sub);
+        grandDisc = r2(grandDisc + g.discAmt);
+        grandTotal = r2(grandTotal + g.total);
+        grandQty += g.qty;
+        skuCount += g.items.length;
+      }
+      return { groups, grandSub, grandDisc, grandTotal, grandQty, skuCount };
+    }
+
+    function setQty(id, value) {
+      const q = Math.max(0, Math.min(999, parseInt(value, 10) || 0));
+      if (q === 0) delete state.cart[id];
+      else state.cart[id] = q;
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+      updateSummaryUI();
+      const card = document.querySelector(`[data-item="${id}"]`);
+      if (card) {
+        const p = CATALOG.find((x) => x.id === id);
+        card.classList.toggle("in-cart", q > 0);
+        const inp = card.querySelector("input");
+        if (inp && document.activeElement !== inp) inp.value = q;
+        const sumEl = card.querySelector(".item-sum");
+        if (sumEl) sumEl.textContent = q > 0 ? `= ${fmt(r2(p.price * q))}` : "";
+      }
+      if (state.onlySelected) renderCatalog();
+    }
+
+    function renderCats() {
+      const cats = ["Все", ...new Set(CATALOG.filter((p) => p.group === state.group).map((p) => p.cat))];
+      if (!cats.includes(state.cat)) state.cat = "Все";
+      const el = document.getElementById("cats");
+      el.innerHTML = cats
+        .map((c) => `<button class="cat-pill ${c === state.cat ? "active" : ""}" data-cat="${c}">${c}</button>`)
+        .join("");
+      el.querySelectorAll(".cat-pill").forEach((btn) => {
+        btn.onclick = () => {
+          state.cat = btn.dataset.cat;
+          renderCats();
+          renderCatalog();
+        };
+      });
+    }
+
+    function renderCatalog() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = CATALOG.filter((p) => {
+        if (state.onlySelected) {
+          return (state.cart[p.id] || 0) > 0 && (!q || p.name.toLowerCase().includes(q));
+        }
+        if (p.group !== state.group) return false;
+        if (state.cat !== "Все" && p.cat !== state.cat) return false;
+        if (q && !p.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const container = document.getElementById("catalog");
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty">${state.onlySelected ? "Пока ничего не выбрано" : "Ничего не найдено"}</div>`;
+        return;
+      }
+
+      const byCat = {};
+      for (const p of filtered) {
+        (byCat[p.cat] = byCat[p.cat] || []).push(p);
+      }
+
+      container.innerHTML = Object.entries(byCat)
+        .map(([cat, items]) => `
+          <div class="group-title">${cat}</div>
+          <div class="list">
+            ${items.map((p) => {
+              const qty = state.cart[p.id] || 0;
+              return `
+                <div class="item ${qty > 0 ? "in-cart" : ""}" data-item="${p.id}">
+                  <div class="item-info">
+                    <div class="item-name">${p.name}</div>
+                    <div class="item-meta">
+                      <span>${fmt(p.price)}</span>
+                      <span class="item-sum">${qty > 0 ? `= ${fmt(r2(p.price * qty))}` : ""}</span>
+                    </div>
+                  </div>
+                  <div class="stepper">
+                    <button type="button" data-act="dec" data-id="${p.id}">−</button>
+                    <input type="number" inputmode="numeric" min="0" max="999" value="${qty}" data-id="${p.id}" />
+                    <button type="button" data-act="inc" data-id="${p.id}">+</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `)
+        .join("");
+
+      container.querySelectorAll("button[data-act]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.id;
+          const cur = state.cart[id] || 0;
+          setQty(id, btn.dataset.act === "inc" ? cur + 1 : cur - 1);
+          const inp = container.querySelector(`input[data-id="${id}"]`);
+          if (inp) inp.value = state.cart[id] || 0;
+        };
+      });
+      container.querySelectorAll("input[data-id]").forEach((inp) => {
+        inp.addEventListener("input", () => setQty(inp.dataset.id, inp.value));
+      });
+    }
+
+    function updateSummaryUI() {
+      const c = compute();
+      const pig = c.groups.pigments;
+      const eq = c.groups.equipment;
+
+      const pigCard = document.getElementById("tier-pigments");
+      pigCard.classList.toggle("unlocked", pig.discPct > 0);
+      document.getElementById("pig-val").textContent = fmt(pig.total);
+      document.getElementById("pig-bar").style.width = `${pig.progress}%`;
+      document.getElementById("pig-hint").textContent =
+        pig.discPct > 0 ? `Скидка -${pig.discPct}% (-${fmt(pig.discAmt)})` : `ещё ${fmt(pig.left)} до -10%`;
+
+      const eqCard = document.getElementById("tier-equipment");
+      eqCard.classList.toggle("unlocked", eq.discPct > 0);
+      document.getElementById("eq-val").textContent = fmt(eq.total);
+      document.getElementById("eq-bar").style.width = `${eq.progress}%`;
+      document.getElementById("eq-hint").textContent =
+        eq.discPct > 0 ? `Скидка -${eq.discPct}% (-${fmt(eq.discAmt)})` : `ещё ${fmt(eq.left)} до -5%`;
+
+      document.getElementById("only-selected").textContent = `В заказе (${c.skuCount})`;
+      document.getElementById("tot-qty").textContent =
+        c.grandQty > 0 ? `${c.grandQty} шт. · ${c.skuCount} поз.` : "Корзина пуста";
+      document.getElementById("tot-val").textContent = fmt(c.grandTotal);
+      document.getElementById("tot-save").textContent = c.grandDisc > 0 ? `−${fmt(c.grandDisc)}` : "";
+      document.getElementById("open-review").disabled = c.grandQty === 0;
+    }
+
+    function renderReview() {
+      const c = compute();
+      const blocks = [];
+      for (const key of ["pigments", "equipment"]) {
+        const g = c.groups[key];
+        if (!g.items.length) continue;
+        blocks.push(`
+          <div class="rev-block">
+            <div class="rev-title">${GROUP_TITLES[key]} · ${g.qty} шт.</div>
+            ${g.items.map((it) => `
+              <div class="rev-line">
+                <span>${it.name} × ${it.qty}</span>
+                <span>${fmt(it.lineSub)}</span>
+              </div>
+            `).join("")}
+            <div class="rev-sub">
+              <div class="rev-sub-row"><span>Сумма до скидки</span><span>${fmt(g.sub)}</span></div>
+              ${g.discPct > 0
+                ? `<div class="rev-sub-row disc"><span>Скидка −${g.discPct}%</span><span>−${fmt(g.discAmt)}</span></div>`
+                : `<div class="rev-sub-row"><span>До скидки −${DISCOUNT_RULES[key].pct}%</span><span>${fmt(g.left)}</span></div>`
+              }
+              <div class="rev-sub-row bold"><span>Итого по разделу</span><span>${fmt(g.total)}</span></div>
+            </div>
+          </div>
+        `);
+      }
+      if (c.grandQty > 0) {
+        blocks.push(`
+          <div class="rev-block">
+            <div class="rev-sub" style="margin-top:0;padding-top:0;border-top:0">
+              <div class="rev-sub-row"><span>Всего до скидки</span><span>${fmt(c.grandSub)}</span></div>
+              ${c.grandDisc > 0 ? `<div class="rev-sub-row disc"><span>Скидки</span><span>−${fmt(c.grandDisc)}</span></div>` : ""}
+              <div class="rev-sub-row bold"><span>К оплате</span><span>${fmt(c.grandTotal)}</span></div>
+            </div>
+          </div>
+        `);
+      }
+      document.getElementById("review-body").innerHTML = blocks.join("");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.onclick = () => {
+        state.group = btn.dataset.group;
+        state.onlySelected = false;
+        document.getElementById("only-selected").classList.remove("active");
+        document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b === btn));
+        renderCats();
+        renderCatalog();
+      };
+    });
+
+    document.getElementById("search").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderCatalog();
+    });
+
+    document.getElementById("only-selected").onclick = (e) => {
+      state.onlySelected = !state.onlySelected;
+      e.target.classList.toggle("active", state.onlySelected);
+      renderCatalog();
+    };
+
+    const backdrop = document.getElementById("backdrop");
+    document.getElementById("open-review").onclick = () => {
+      renderReview();
+      backdrop.classList.add("open");
+    };
+    document.getElementById("close-review").onclick = () => backdrop.classList.remove("open");
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) backdrop.classList.remove("open");
+    });
+
+    document.getElementById("clear-cart").onclick = () => {
+      state.cart = {};
+      backdrop.classList.remove("open");
+      updateSummaryUI();
+      renderCatalog();
+    };
+
+    document.getElementById("submit-order").onclick = () => {
+      const payload = {
+        client_id: "lora_ua",
+        quantities: state.cart,
+        comment: document.getElementById("comment").value.trim(),
+      };
+      if (tg && tg.sendData) {
+        tg.sendData(JSON.stringify(payload));
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      } else {
+        console.log("Order payload:", payload);
+        backdrop.classList.remove("open");
+        showToast("Демо-режим: JSON заказа выведен в консоль");
+      }
+    };
+
+    renderCats();
+    renderCatalog();
+    updateSummaryUI();
+  </script>
+</body>
+</html>
