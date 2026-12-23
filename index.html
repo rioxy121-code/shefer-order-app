@@ -386,7 +386,13 @@
       font-weight: 700;
       color: var(--text);
       line-height: 1.22;
+      margin-bottom: 2px;
+    }
+    .item-hint {
+      font-size: 11px;
+      color: var(--subtle);
       margin-bottom: 3px;
+      letter-spacing: 0.01em;
     }
     .item-meta {
       display: flex;
@@ -684,7 +690,7 @@
       <div class="brand">
         <img class="logo-img logo-light" src="./logo-white.png" alt="SHEFƎR®" />
         <img class="logo-img logo-dark" src="./logo-black.png" alt="SHEFƎR®" />
-        <div class="brand-sub">Оптовая форма · Лора · Украина</div>
+        <div class="brand-sub">Оптовая форма · Шульга Лариса · Украина</div>
       </div>
       <div class="hero-actions">
         <button class="icon-btn active" id="toggle-uah" title="Показывать ориентир в гривнах">₴ ГРН</button>
@@ -771,11 +777,13 @@
     // Ориентировочный курс Лоры для справочного пересчёта в грн
     const UAH_RATE = 48.5;
 
-    // Справочные розничные цены Лоры в грн (из саммари)
+    // Справочные розничные цены (грн)
     const RRC_UAH = {
       "10 мл · Губы": 1174,
       "10 мл · Брови и веки": 1174,
-      "5 мл": 882,
+      "5 мл · Губы": 882,
+      "5 мл · Брови и веки": 882,
+      "5 мл · Дополнительно": 882,
       "Картриджи (20 шт.)": 1200,
     };
     const RRC_SKU_UAH = {
@@ -785,6 +793,20 @@
       "EQ_PEN_GREY": 7000,
       "EQ_PEN_MINT": 7000,
       "EQ_PEN_RED": 7000,
+    };
+
+    // Быстрая расшифровка картриджей (понимание с первого взгляда)
+    const SKU_HINT = {
+      "CART_18_1RLLT": "0.18 мм · 1 игла · длинная заточка",
+      "CART_18_1RLMT": "0.18 мм · 1 игла · средняя заточка",
+      "CART_25_1RLLT": "0.25 мм · 1 игла · длинная заточка",
+      "CART_25_1RMLT": "0.25 мм · 1 игла · средняя заточка",
+      "CART_30_1RLLT": "0.30 мм · 1 игла · длинная заточка",
+      "CART_30_1RMLT": "0.30 мм · 1 игла · средняя заточка",
+      "CART_30_3RLLT": "0.30 мм · 3 иглы · длинная заточка",
+      "CART_30_3RMLT": "0.30 мм · 3 иглы · средняя заточка",
+      "CART_35_1RLLT": "0.35 мм · 1 игла · длинная заточка",
+      "CART_35_1RMLT": "0.35 мм · 1 игла · средняя заточка",
     };
 
     // Клиентский каталог: [id, group, cat, name, price_usd, swatch_css]
@@ -814,37 +836,39 @@
       ["P10_EXTRA_CORRECTOR", "pigments", "Дополнительно", "КОРРЕКТОР", 16.40, "#c57c4b"],
       ["P10_EXTRA_THINNER", "pigments", "Дополнительно", "РАЗБАВИТЕЛЬ", 3.36, "clear"],
       ["P10_EXTRA_SHINING_SKIN", "pigments", "Дополнительно", "СИЯЮЩАЯ КОЖА", 11.44, "#e6cbb3"],
-      // 5 мл (А→Я, с Лакрицей)
-      ["P5_BLONDE", "pigments", "5 мл", "БЛОНД", 11.15, "#a68b6d"],
-      ["P5_BRUNETTE", "pigments", "5 мл", "БРЮНЕТ", 11.15, "#3b2a22"],
-      ["P5_CHERRY", "pigments", "5 мл", "ВИШНЯ", 11.15, "#6d1b2b"],
-      ["P5_CORAL", "pigments", "5 мл", "КОРАЛЛ", 11.15, "#d2695e"],
-      ["P5_ROYAL_RED", "pigments", "5 мл", "КОРОЛЕВСКИЙ КРАСНЫЙ", 11.15, "#9e1f2d"],
-      ["P5_CORRECTOR", "pigments", "5 мл", "КОРРЕКТОР", 11.15, "#c57c4b"],
-      ["P5_LICORICE", "pigments", "5 мл", "ЛАКРИЦА", 11.15, "#2c2220"],
-      ["P5_HAZELNUT", "pigments", "5 мл", "ЛЕСНОЙ ОРЕХ", 11.15, "#7a5c44"],
-      ["P5_HONEY", "pigments", "5 мл", "МЕД", 11.15, "#b07d4f"],
-      ["P5_FROST_BEIGE", "pigments", "5 мл", "МОРОЗНЫЙ БЕЖ", 11.15, "#c89f94"],
-      ["P5_ORCHID", "pigments", "5 мл", "ОРХИДЕЯ", 11.15, "#b96787"],
-      ["P5_WHEAT", "pigments", "5 мл", "ПШЕНИЦА", 11.15, "#c4a77d"],
-      ["P5_ROSEWOOD", "pigments", "5 мл", "РОЗОВОЕ ДЕРЕВО", 11.15, "#a8646a"],
-      ["P5_SUGAR", "pigments", "5 мл", "САХАР", 11.15, "#d7be9d"],
-      ["P5_SHINING_SKIN", "pigments", "5 мл", "СИЯЮЩАЯ КОЖА", 8.01, "#e6cbb3"],
-      ["P5_PASSION", "pigments", "5 мл", "СТРАСТЬ", 11.15, "#b83242"],
-      ["P5_TURK_STRAW", "pigments", "5 мл", "ТУРЕЦКАЯ КЛУБНИКА", 11.15, "#c9465b"],
-      ["P5_BLACK", "pigments", "5 мл", "ЧЕРНЫЙ", 11.15, "#171718"],
-      ["P5_BROWN", "pigments", "5 мл", "ШАТЕН", 11.15, "#5c4033"],
-      ["P5_CHOC_ICE", "pigments", "5 мл", "ШОКОЛАДНЫЙ ЛЕД", 11.15, "#7c4f49"],
+      // 5 мл · Губы (А→Я)
+      ["P5_CHERRY", "pigments", "5 мл · Губы", "ВИШНЯ", 11.15, "#6d1b2b"],
+      ["P5_CORAL", "pigments", "5 мл · Губы", "КОРАЛЛ", 11.15, "#d2695e"],
+      ["P5_ROYAL_RED", "pigments", "5 мл · Губы", "КОРОЛЕВСКИЙ КРАСНЫЙ", 11.15, "#9e1f2d"],
+      ["P5_FROST_BEIGE", "pigments", "5 мл · Губы", "МОРОЗНЫЙ БЕЖ", 11.15, "#c89f94"],
+      ["P5_ORCHID", "pigments", "5 мл · Губы", "ОРХИДЕЯ", 11.15, "#b96787"],
+      ["P5_ROSEWOOD", "pigments", "5 мл · Губы", "РОЗОВОЕ ДЕРЕВО", 11.15, "#a8646a"],
+      ["P5_PASSION", "pigments", "5 мл · Губы", "СТРАСТЬ", 11.15, "#b83242"],
+      ["P5_TURK_STRAW", "pigments", "5 мл · Губы", "ТУРЕЦКАЯ КЛУБНИКА", 11.15, "#c9465b"],
+      ["P5_CHOC_ICE", "pigments", "5 мл · Губы", "ШОКОЛАДНЫЙ ЛЕД", 11.15, "#7c4f49"],
+      // 5 мл · Брови и веки (А→Я, с Лакрицей)
+      ["P5_BLONDE", "pigments", "5 мл · Брови и веки", "БЛОНД", 11.15, "#a68b6d"],
+      ["P5_BRUNETTE", "pigments", "5 мл · Брови и веки", "БРЮНЕТ", 11.15, "#3b2a22"],
+      ["P5_LICORICE", "pigments", "5 мл · Брови и веки", "ЛАКРИЦА", 11.15, "#2c2220"],
+      ["P5_HAZELNUT", "pigments", "5 мл · Брови и веки", "ЛЕСНОЙ ОРЕХ", 11.15, "#7a5c44"],
+      ["P5_HONEY", "pigments", "5 мл · Брови и веки", "МЕД", 11.15, "#b07d4f"],
+      ["P5_WHEAT", "pigments", "5 мл · Брови и веки", "ПШЕНИЦА", 11.15, "#c4a77d"],
+      ["P5_SUGAR", "pigments", "5 мл · Брови и веки", "САХАР", 11.15, "#d7be9d"],
+      ["P5_BLACK", "pigments", "5 мл · Брови и веки", "ЧЕРНЫЙ", 11.15, "#171718"],
+      ["P5_BROWN", "pigments", "5 мл · Брови и веки", "ШАТЕН", 11.15, "#5c4033"],
+      // 5 мл · Дополнительно (А→Я)
+      ["P5_CORRECTOR", "pigments", "5 мл · Дополнительно", "КОРРЕКТОР", 11.15, "#c57c4b"],
+      ["P5_SHINING_SKIN", "pigments", "5 мл · Дополнительно", "СИЯЮЩАЯ КОЖА", 8.01, "#e6cbb3"],
       // Аппараты и расходники (по линейке и алфавиту цветов)
-      ["EQ_WIRELESS_GOLD", "equipment", "Машинки и блоки", "SHEFER WIRELESS TATTOO PEN GOLDEN ROSE", 189.69, "linear-gradient(135deg,#e2c2b3,#b48472)"],
-      ["EQ_WIRELESS_SILVER", "equipment", "Машинки и блоки", "SHEFER WIRELESS TATTOO PEN SILVER", 151.38, "linear-gradient(135deg,#e5e7ea,#9a9ea4)"],
+      ["EQ_WIRELESS_GOLD", "equipment", "Машинки и блоки", "БЕСПРОВОДНАЯ GOLDEN ROSE", 189.69, "linear-gradient(135deg,#e2c2b3,#b48472)"],
+      ["EQ_WIRELESS_SILVER", "equipment", "Машинки и блоки", "БЕСПРОВОДНАЯ SILVER", 151.38, "linear-gradient(135deg,#e5e7ea,#9a9ea4)"],
       ["EQ_PEN_RED", "equipment", "Машинки и блоки", "SHEFER PEN — КРАСНЫЙ", 113.53, "#a8242c"],
       ["EQ_PEN_MINT", "equipment", "Машинки и блоки", "SHEFER PEN — МЯТНЫЙ", 113.53, "#89c2b2"],
       ["EQ_PEN_GREY", "equipment", "Машинки и блоки", "SHEFER PEN — СЕРЫЙ", 113.53, "#6b6e73"],
       ["EQ_PEN_BLACK", "equipment", "Машинки и блоки", "SHEFER PEN — ЧЕРНЫЙ", 113.53, "#141416"],
-      ["EQ_PSU_PINK", "equipment", "Машинки и блоки", "SHEFER WIRELESS POWER SUPPLY — РОЗОВЫЙ", 45.79, "#d9a2ad"],
-      ["EQ_PSU_GREY", "equipment", "Машинки и блоки", "SHEFER WIRELESS POWER SUPPLY — СЕРЫЙ", 45.79, "#707378"],
-      ["EQ_PSU_BLACK", "equipment", "Машинки и блоки", "SHEFER WIRELESS POWER SUPPLY — ЧЕРНЫЙ", 45.79, "#18181a"],
+      ["EQ_PSU_PINK", "equipment", "Машинки и блоки", "БЛОК ПИТАНИЯ — РОЗОВЫЙ", 45.79, "#d9a2ad"],
+      ["EQ_PSU_GREY", "equipment", "Машинки и блоки", "БЛОК ПИТАНИЯ — СЕРЫЙ", 45.79, "#707378"],
+      ["EQ_PSU_BLACK", "equipment", "Машинки и блоки", "БЛОК ПИТАНИЯ — ЧЕРНЫЙ", 45.79, "#18181a"],
       // Картриджи (по размеру и типу иглы)
       ["CART_18_1RLLT", "equipment", "Картриджи (20 шт.)", "18/1RLLT (20 шт.)", 17.94, ""],
       ["CART_18_1RLMT", "equipment", "Картриджи (20 шт.)", "18/1RLMT (20 шт.)", 17.94, ""],
@@ -970,7 +994,7 @@
         }
         if (p.group !== state.group) return false;
         if (state.cat !== "Все" && p.cat !== state.cat) return false;
-        if (q && !p.name.toLowerCase().includes(q)) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !(SKU_HINT[p.id] || "").toLowerCase().includes(q)) return false;
         return true;
       });
 
@@ -1000,6 +1024,7 @@
                     ${swatchHtml}
                     <div class="item-info">
                       <div class="item-name">${p.name}</div>
+                      ${SKU_HINT[p.id] ? `<div class="item-hint">${SKU_HINT[p.id]}</div>` : ""}
                       <div class="item-meta">
                         <span class="price-usd">${fmt(p.price)}</span>
                         ${state.showUah ? `<span class="price-uah">≈ ${fmtUah(p.price)}</span>` : ""}
